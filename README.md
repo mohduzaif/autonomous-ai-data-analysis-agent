@@ -1,2 +1,4 @@
-# autonomous-ai-data-analysis-agent
-An autonomous AI-powered data analysis agent that transforms raw CSV, Excel, and database data into meaningful insights using natural language queries, intelligent SQL generation, interactive visualizations, pattern detection, and automated business reports.
+## Autonomous AI Data Analysis Agent
+Upload Data. Ask Questions. Discover Insights.
+
+An autonomous AI-powered platform that transforms raw data into meaningful business intelligence.
