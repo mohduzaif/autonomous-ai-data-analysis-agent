@@ -2,6 +2,9 @@
 from pathlib import Path
 from uuid import uuid4
 import shutil
+from io import BytesIO
+
+import pandas as pd
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
@@ -23,6 +26,38 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 # Supported file extensions
 ALLOWED_EXTENSIONS = {".csv", ".xlsx"}
 
+# Set the file size limit to 10 MB
+MAX_FILE_SIZE = 10 * 1024 * 1024
+
+
+# Function to validate the actual content of CSV and XLSX files and raise an HTTPException if the content is invalid or corrupted
+def validate_file_content(file_content: bytes, extension: str):
+    """
+    Validate the actual content of CSV and XLSX files.
+    """
+
+    try:
+        file_buffer = BytesIO(file_content)
+
+        if extension == ".csv":
+            df = pd.read_csv(file_buffer, encoding="utf-8-sig")
+
+        elif extension == ".xlsx":
+            df = pd.read_excel(file_buffer, engine="openpyxl")
+
+        else:
+            raise ValueError("Unsupported file format.")
+
+        if df.empty:
+            raise ValueError("The uploaded file contains no data.")
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid or corrupted {extension} file: {exc}"
+        )
+
+
 
 @router.post("/", status_code=201)
 def upload_dataset(file: UploadFile = File(...)):
@@ -34,7 +69,7 @@ def upload_dataset(file: UploadFile = File(...)):
             detail="No file was provided."
         )
 
-    # Extract file extension
+    # Extract file extension and validate the file type or extension.
     file_extension = Path(file.filename).suffix.lower()
 
     # Check supported file format
@@ -44,6 +79,26 @@ def upload_dataset(file: UploadFile = File(...)):
             detail="Only CSV and XLSX files are supported."
         )
 
+    # Read the file content into memory to check its size
+    file_content = file.file.read(MAX_FILE_SIZE + 1)
+
+    # Check if the file is empty
+    if not file_content:
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is empty."
+        )
+
+    # Check file size exceed the limit size or not
+    if len(file_content) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="File size exceeds the limit of 10 MB."
+        )
+
+    # validate the actual file content based on its extension
+    validate_file_content(file_content, file_extension)
+
     # Generate unique filename
     unique_filename = f"{uuid4().hex}{file_extension}"
 
@@ -51,9 +106,8 @@ def upload_dataset(file: UploadFile = File(...)):
     file_path = UPLOAD_DIR / unique_filename
 
     try:
-        # Save uploaded file
-        with file_path.open("wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+        # save the uploaded file to the destination path
+        file_path.write_bytes(file_content)
 
     except OSError:
         raise HTTPException(
