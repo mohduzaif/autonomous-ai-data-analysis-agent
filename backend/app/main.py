@@ -1,6 +1,8 @@
+# Import necessary modules
 from fastapi import FastAPI
 
-from backend.app.api.routes.upload import router as upload_router
+from app.api.routes.upload import router as upload_router
+from app.api.routes.profile import router as profile_router
 
 
 # Intialize the fastapi application
@@ -15,6 +17,13 @@ app.include_router(
     upload_router, 
     prefix="/api/v1/upload",
     tags=["File Upload"]
+)
+
+# Register the dataset profiling API router
+app.include_router(
+    profile_router, 
+    prefix="/api/v1/profile",
+    tags=["Dataset Profiling"]
 )
 
 # Define a root endpoint for the API

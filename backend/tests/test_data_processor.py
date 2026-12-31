@@ -1,19 +1,25 @@
 
 # Import the required libraries
-from pathlib import Path
+import pandas as pd
 
 from app.services.data_processor import load_dataset
 
 
-# Get the project root directory
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-
 # Test function to validate the load_dataset function
-def test_load_dataset():
+def test_load_dataset(tmp_path):
 
-    # Define the file path to the dataset
-    file_path = PROJECT_ROOT / "data" / "uploads" / "sample_data.xlsx"
+    # Create a sample dataset
+    sample_data = pd.DataFrame({
+        "name": ["Ali", "Sara", "John"],
+        "age": [20, 25, 30],
+        "salary": [20000, 25000, 30000]
+    })
+
+    # Define the temporary Excel file path
+    file_path = tmp_path / "sample_data.xlsx"
+
+    # Save the sample dataset as an Excel file
+    sample_data.to_excel(file_path, index=False)
 
     # Load the dataset using the load_dataset function
     df = load_dataset(file_path)
@@ -23,13 +29,19 @@ def test_load_dataset():
     assert not df.empty
     assert len(df.columns) > 0
 
+    # Verify the dataset dimensions
+    assert df.shape == (3, 3)
+
+    # Verify the column names
+    assert df.columns.tolist() == ["name", "age", "salary"]
+
     print("\nDataset loaded successfully!")
 
-    # Print the first five rows of the dataset
+    # Print the first five rows
     print("\nFirst five rows:")
     print(df.head())
 
-    # Print the shape of the dataset
+    # Print the dataset shape
     print("\nDataset shape:")
     print(df.shape)
 

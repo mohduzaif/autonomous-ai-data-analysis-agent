@@ -2,7 +2,7 @@
 from pathlib import Path
 import pandas as pd
 
-# This is function to responsible for loading the dataset.
+# This is function to responsible
 def load_dataset(file_path: str) -> pd.DataFrame:
     """
     Load a CSV or XLSX dataset into a Pandas DataFrame.
