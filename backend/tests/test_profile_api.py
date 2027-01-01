@@ -63,6 +63,35 @@ def test_profile_csv_dataset(tmp_path, monkeypatch):
     assert profile["dataset_overview"]["total_rows"] == 3
     assert profile["dataset_overview"]["total_columns"] == 3
 
+        # Verify automatic schema detection
+    assert "schema" in profile
+
+    schema = profile["schema"]
+
+    # Verify dataset schema information
+    assert schema["dataset_name"] == "sample"
+    assert schema["row_count"] == 3
+    assert schema["column_count"] == 3
+
+    # Verify column metadata
+    assert schema["columns"] == [
+        {
+            "name": "name",
+            "data_type": "TEXT",
+            "nullable": False
+        },
+        {
+            "name": "age",
+            "data_type": "INTEGER",
+            "nullable": False
+        },
+        {
+            "name": "salary",
+            "data_type": "INTEGER",
+            "nullable": False
+        }
+    ]
+
 
 # Define a test function to handle the case when the dataset is not found
 def test_profile_dataset_not_found(tmp_path, monkeypatch):

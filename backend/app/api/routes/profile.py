@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.services.data_processor import load_dataset
 from app.services.data_profiler import profile_dataset as generate_dataset_profile
+from app.services.schema_detector import detect_dataset_schema
 
 # Initialize the router
 router = APIRouter()
@@ -78,7 +79,17 @@ def profile_dataset(request: ProfileRequest):
 
     # Profile the dataset using the generate_dataset_profile function and handle any exceptions that may occur during profiling
     try:
+        # Generate the dataset profile using the generate_dataset_profile function
         profile_result = generate_dataset_profile(df)
+
+        # Extract dataset name from the uploaded filename
+        dataset_name = Path(file_name).stem
+
+        # Generate automatic schema metadata
+        schema_result = detect_dataset_schema(df, dataset_name)
+
+        # Add schema metadata to the existing profile
+        profile_result["schema"] = schema_result
 
     except Exception:
         logger.exception("Dataset profiling failed.")
