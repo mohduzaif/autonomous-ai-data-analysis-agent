@@ -26,9 +26,39 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 # Supported file extensions
 ALLOWED_EXTENSIONS = {".csv", ".xlsx"}
 
+# Supported MIME types for each file extension to ensure that the uploaded file is of the correct type and not just based on its extension. This helps prevent malicious files from being uploaded.
+ALLOWED_MIME_TYPES = {
+    # CSV MIME types
+    ".csv": {
+        "text/csv",
+        "application/csv",
+        "application/vnd.ms-excel"
+    },
+    # XLSX MIME types
+    ".xlsx": {
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }
+}
+
 # Set the file size limit to 10 MB
 MAX_FILE_SIZE = 10 * 1024 * 1024
 
+# Function to validate the MIME type of the uploaded file and raise an HTTPException if the MIME type is not supported for the given file extension
+def validate_mime_type(file: UploadFile, extension: str):
+    """
+    Validate the MIME type of the uploaded file.
+    """
+
+    # Get the MIME type provided by the client
+    mime_type = file.content_type
+
+    # Check whether the MIME type is supported for this extension
+    if mime_type not in ALLOWED_MIME_TYPES[extension]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid MIME type '{mime_type}' for {extension} file."
+        )
+    
 
 # Function to validate the actual content of CSV and XLSX files and raise an HTTPException if the content is invalid or corrupted
 def validate_file_content(file_content: bytes, extension: str):
@@ -78,6 +108,9 @@ def upload_dataset(file: UploadFile = File(...)):
             status_code=400,
             detail="Only CSV and XLSX files are supported."
         )
+
+    # Validate uploaded file MIME type
+    validate_mime_type(file, file_extension)
 
     # Read the file content into memory to check its size
     file_content = file.file.read(MAX_FILE_SIZE + 1)
